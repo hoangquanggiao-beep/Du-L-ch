@@ -3,9 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Quản Lý Chi Tiêu" />
   <title>QUẢN LÝ THÀNH VIÊN & CHI TIÊU</title>
 
   <!-- Firebase Compat SDKs -->
@@ -14,9 +11,6 @@
   
   <!-- html2canvas: Thư viện xuất HTML thành File Ảnh -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
-  <!-- QRCode.js: Thư viện tạo mã QR trực tiếp trên trình duyệt -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
     :root {
@@ -49,127 +43,6 @@
       flex-direction: column;
       padding-top: 12px;
       padding-bottom: calc(85px + env(safe-area-inset-bottom));
-    }
-
-    /* Thanh Chia Sẻ Link & QR Cho iPhone */
-    .share-bar-wrap {
-      padding: 0 16px;
-      max-width: 600px;
-      margin: 0 auto 12px auto;
-      width: 100%;
-    }
-
-    .share-card {
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid #bfdbfe;
-      border-radius: 14px;
-      padding: 12px 14px;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.06);
-    }
-
-    .share-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .share-title {
-      font-size: 12px;
-      font-weight: 800;
-      color: #1e40af;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-
-    .btn-toggle-share {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .share-body {
-      margin-top: 10px;
-      display: none;
-    }
-
-    .share-body.open {
-      display: block;
-      animation: fadeIn 0.2s ease;
-    }
-
-    .share-input-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .share-input-row input {
-      flex: 1;
-      padding: 10px 12px;
-      font-size: 13px;
-      border-radius: 10px;
-    }
-
-    .share-actions-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .btn-sm {
-      padding: 10px 12px;
-      font-size: 12.5px;
-      border-radius: 10px;
-    }
-
-    .qr-box-wrap {
-      margin-top: 12px;
-      padding: 12px;
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
-      border-radius: 12px;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 8px;
-    }
-
-    .qr-box-wrap.show {
-      display: flex;
-      animation: fadeIn 0.2s ease;
-    }
-
-    #qrcodeCanvas {
-      background: #ffffff;
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .qr-caption {
-      font-size: 12px;
-      color: var(--text-sub);
-      font-weight: 600;
-      word-break: break-all;
-    }
-
-    .share-feedback {
-      margin-top: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--success);
-      text-align: center;
-      min-height: 16px;
     }
 
     /* Container Nội Dung Tab */
@@ -808,34 +681,6 @@
 
 <body>
 
-  <!-- THANH CHIA SẺ LINK & MÃ QR CHO IPHONE -->
-  <div class="share-bar-wrap">
-    <div class="share-card">
-      <div class="share-header">
-        <span class="share-title">GỬI LINK &amp; MÃ QR CHO IPHONE</span>
-        <button type="button" class="btn-toggle-share" id="btnToggleShare" onclick="toggleShareBox()">MỞ</button>
-      </div>
-
-      <div class="share-body" id="shareBody">
-        <div class="share-input-row">
-          <input type="url" id="shareLinkInput" placeholder="https://..." autocomplete="off" />
-        </div>
-
-        <div class="share-actions-grid">
-          <button type="button" class="btn btn-primary btn-sm" onclick="saoChepLink()">SAO CHÉP LINK</button>
-          <button type="button" class="btn btn-success btn-sm" onclick="taoVaHienMaQR()">TẠO MÃ QR</button>
-        </div>
-
-        <div class="share-feedback" id="shareFeedback"></div>
-
-        <div class="qr-box-wrap" id="qrBoxWrap">
-          <div id="qrcodeCanvas"></div>
-          <div class="qr-caption" id="qrLinkCaption"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- TAB 1: THÀNH VIÊN -->
   <main id="tab-members" class="tab-content active">
     <div class="card">
@@ -1102,103 +947,6 @@
     let hanhDongXoaHienTai = null;
     let yeuCauNhapPass = false;
     const MAT_KHAU_MAC_DINH = "0000";
-    let qrInstance = null;
-
-    // --- CHIA SẺ LINK & MÃ QR CHO IPHONE ---
-    function khoiTaoLinkChiaSe() {
-      const input = document.getElementById("shareLinkInput");
-      if (!input) return;
-      const currentHref = window.location.href || "";
-      if (currentHref.startsWith("http://") || currentHref.startsWith("https://")) {
-        input.value = currentHref;
-      } else {
-        input.placeholder = "Dán link https:// (GitHub Pages / Netlify) để tạo QR...";
-      }
-    }
-
-    function toggleShareBox() {
-      const body = document.getElementById("shareBody");
-      const btn = document.getElementById("btnToggleShare");
-      const isOpen = body.classList.toggle("open");
-      btn.innerText = isOpen ? "THU GỌN" : "MỞ";
-      if (isOpen && !document.getElementById("shareLinkInput").value.trim()) {
-        khoiTaoLinkChiaSe();
-      }
-    }
-
-    function layLinkChiaSeHopLe() {
-      const input = document.getElementById("shareLinkInput");
-      const raw = (input ? input.value : "").trim();
-      const target = raw || window.location.href || "";
-      if (!target || target.startsWith("file://")) {
-        return {
-          ok: false,
-          message: "Link hiện tại đang ở dạng file:// cục bộ. Hãy dán link https:// (hoặc IP mạng LAN) rồi thử lại."
-        };
-      }
-      return { ok: true, url: target };
-    }
-
-    async function saoChepLink() {
-      const check = layLinkChiaSeHopLe();
-      const feedback = document.getElementById("shareFeedback");
-      if (!check.ok) {
-        thongBao(check.message, "CHƯA CÓ LINK MỞ TRÊN IPHONE");
-        return;
-      }
-
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(check.url);
-        } else {
-          const tempInput = document.createElement("input");
-          tempInput.value = check.url;
-          document.body.appendChild(tempInput);
-          tempInput.select();
-          tempInput.setSelectionRange(0, 99999);
-          document.execCommand("copy");
-          document.body.removeChild(tempInput);
-        }
-        feedback.style.color = "var(--success)";
-        feedback.innerText = "Đã sao chép link! Dán vào Safari trên iPhone để mở.";
-      } catch (e) {
-        feedback.style.color = "var(--danger)";
-        feedback.innerText = "Không thể tự sao chép, hãy giữ tay vào ô link để copy.";
-      }
-    }
-
-    function taoVaHienMaQR() {
-      const check = layLinkChiaSeHopLe();
-      const feedback = document.getElementById("shareFeedback");
-      const qrWrap = document.getElementById("qrBoxWrap");
-      const qrContainer = document.getElementById("qrcodeCanvas");
-      const caption = document.getElementById("qrLinkCaption");
-
-      if (!check.ok) {
-        thongBao(check.message, "CHƯA CÓ LINK TẠO QR");
-        return;
-      }
-
-      if (typeof QRCode === "undefined") {
-        thongBao("Không tải được thư viện tạo mã QR. Vui lòng kiểm tra kết nối mạng!");
-        return;
-      }
-
-      qrContainer.innerHTML = "";
-      qrInstance = new QRCode(qrContainer, {
-        text: check.url,
-        width: 176,
-        height: 176,
-        colorDark: "#0f172a",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
-
-      caption.innerText = check.url;
-      qrWrap.classList.add("show");
-      feedback.style.color = "#1d4ed8";
-      feedback.innerText = "Mở Camera trên iPhone và hướng vào mã QR để truy cập.";
-    }
 
     // --- XỬ LÝ NGÀY THÁNG NĂM THEO LỊCH HIỆN TẠI ---
     function layNgayHienTaiISO() {
@@ -1373,7 +1121,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      khoiTaoLinkChiaSe();
       datNgayMacDinhChiTieu();
       cauHinhInputTien("daThuThanhVien");
       cauHinhInputTien("amountChi");
@@ -2319,7 +2066,7 @@
           <h2 style="font-size: 22px; font-weight: 900; color: #0f172a; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase;">
             TỔNG KẾT CHIA TIỀN CHUYẾN ĐI
           </h2>
-          <div style="font-size: 13px; color: #64748b; font-weight: 600;">Quản Lý Thành Viên &amp; Chi Tiêu</div>
+          <div style="font-size: 13px; color: #64748b; font-weight: 600;">Quản Lý Thành Viên & Chi Tiêu</div>
         </div>
 
         <div style="margin-bottom: 20px; background: #f8fafc; padding: 16px 18px; border-radius: 12px; border: 1px solid #e2e8f0;">
@@ -2346,7 +2093,7 @@
         </div>
 
         <div style="text-align: center; margin-top: 24px; padding-top: 14px; border-top: 2px dashed #cbd5e1; font-size: 14px; font-weight: 800; color: #059669;">
-          ♥️ THANK YOU &amp; SEE YOU AGAIN ♥️
+          ♥️ THANK YOU & SEE YOU AGAIN ♥️
         </div>
       `;
 
