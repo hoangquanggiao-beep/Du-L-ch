@@ -1,0 +1,2376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Quản Lý Chi Tiêu" />
+  <title>QUẢN LÝ THÀNH VIÊN & CHI TIÊU</title>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  
+  <!-- html2canvas: Thư viện xuất HTML thành File Ảnh -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <!-- QRCode.js: Thư viện tạo mã QR trực tiếp trên trình duyệt -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --text-main: #0f172a;
+      --text-sub: #64748b;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image: radial-gradient(circle at top, #e0e7ff, #f8fafc);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-top: 12px;
+      padding-bottom: calc(85px + env(safe-area-inset-bottom));
+    }
+
+    /* Thanh Chia Sẻ Link & QR Cho iPhone */
+    .share-bar-wrap {
+      padding: 0 16px;
+      max-width: 600px;
+      margin: 0 auto 12px auto;
+      width: 100%;
+    }
+
+    .share-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.06);
+    }
+
+    .share-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .share-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #1e40af;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-toggle-share {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .share-body {
+      margin-top: 10px;
+      display: none;
+    }
+
+    .share-body.open {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .share-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .share-input-row input {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    .share-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      padding: 10px 12px;
+      font-size: 12.5px;
+      border-radius: 10px;
+    }
+
+    .qr-box-wrap {
+      margin-top: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .qr-box-wrap.show {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    #qrcodeCanvas {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .qr-caption {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .share-feedback {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--success);
+      text-align: center;
+      min-height: 16px;
+    }
+
+    /* Container Nội Dung Tab */
+    .tab-content {
+      display: none;
+      padding: 0 16px 16px 16px;
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .tab-content.active {
+      display: block;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Card UI Component */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--text-main);
+      text-align: center;
+    }
+
+    #tab-members .card-title, #tab-members label,
+    #tab-rooms .card-title, #tab-rooms label,
+    #tab-expenses .card-title, #tab-expenses label, #tab-expenses .stat-card h3 {
+      justify-content: center;
+      text-align: center;
+    }
+
+    #tab-rooms .chips-container,
+    #tab-rooms .room-occupants {
+      text-align: left;
+      justify-content: flex-start;
+    }
+
+    #tab-rooms .room-occupant-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    /* Thẻ Thống Kê Chi Tiêu */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .stat-card {
+      padding: 14px;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid var(--card-border);
+    }
+    .stat-card.expense { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .stat-card.expense p { color: #dc2626; font-weight: 700; font-size: 18px; margin-top: 4px; }
+    
+    .stat-card.count { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .stat-card.count p { color: #16a34a; font-weight: 700; font-size: 18px; margin-top: 4px; }
+    .stat-card h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    input:focus, select:focus {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    input[readonly] {
+      background: #f1f5f9;
+      color: var(--text-sub);
+      border-color: #e2e8f0;
+    }
+
+    .form-row-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Chips Danh Sách Thành Viên */
+    .chips-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 8px;
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .chip-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chip-item.selected {
+      background: #dbeafe;
+      border-color: var(--primary);
+      color: #1e40af;
+      font-weight: 700;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:active { background: var(--primary-hover); transform: scale(0.98); }
+
+    .btn-success { background: var(--success); color: white; }
+    .btn-success:active { background: #047857; transform: scale(0.98); }
+
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:active { background: #b91c1c; transform: scale(0.98); }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-cancel {
+      background: #e2e8f0;
+      color: var(--text-main);
+      display: none;
+      flex: 1;
+    }
+
+    /* Item Cards (Kéo Thả) */
+    .item-card {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      user-select: none;
+      touch-action: pan-y;
+      position: relative;
+    }
+
+    .item-card:active {
+      cursor: grabbing;
+    }
+
+    .item-card.dragging {
+      opacity: 0.55;
+      background: #eff6ff;
+      border: 2px dashed var(--primary);
+      transform: scale(0.98);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2);
+    }
+
+    .drag-handle {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-right: 6px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .item-name {
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tag-type {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .tag-lon { background: #dbeafe; color: #1d4ed8; }
+    .tag-tre { background: #fef3c7; color: #b45309; }
+
+    .item-details {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #f1f5f9;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .item-details div span {
+      display: block;
+      color: var(--text-sub);
+      font-size: 9.5px;
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+
+    .so-du-duong { color: var(--success); font-weight: 700; }
+    .so-du-am { color: var(--danger); font-weight: 700; }
+    .thu-truoc-val { color: #1d4ed8; font-weight: 700; }
+
+    /* Hiển thị danh sách phòng */
+    .room-occupants {
+      font-size: 13px;
+      color: #1e40af;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .room-occupant-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed #dbeafe;
+    }
+
+    .room-occupant-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    /* Nhóm chi tiêu theo ngày */
+    .expense-day-group {
+      margin-bottom: 14px;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .expense-day-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .expense-day-header {
+      background: #eff6ff;
+      border-bottom: 1px solid #bfdbfe;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .expense-day-date {
+      font-weight: 800;
+      color: #1e40af;
+    }
+
+    .expense-day-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .expense-day-badge {
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    .expense-day-total {
+      color: var(--danger);
+      font-weight: 800;
+    }
+
+    /* Bảng dữ liệu chi tiêu */
+    .table-container { 
+      width: 100%; 
+      overflow-x: auto; 
+    }
+    .expense-day-group .table-container {
+      border: none;
+      border-radius: 0;
+    }
+    .summary-table-wrap {
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      overflow-x: auto;
+    }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      font-size: 13px; 
+      background: #ffffff; 
+    }
+    table th, table td { 
+      padding: 11px 10px; 
+      text-align: center; 
+      border-bottom: 1px solid var(--card-border);
+      border-right: 1px solid var(--card-border);
+      white-space: nowrap; 
+    }
+    table th:last-child, table td:last-child {
+      border-right: none;
+    }
+    .expense-day-group tbody tr:last-child td {
+      border-bottom: none;
+    }
+    table th { 
+      background: #f8fafc; 
+      font-size: 11px; 
+      font-weight: 700; 
+      color: var(--text-sub); 
+      text-transform: uppercase; 
+    }
+    tbody tr {
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    tbody tr:hover { background: #f1f5f9; }
+    tbody tr:active { background: #e2e8f0; }
+    .chi-amount { color: var(--danger); font-weight: 700; }
+
+    /* Result Panel */
+    .calc-result-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Alert Banners */
+    .status-alert {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e40af;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+      animation: fadeIn 0.2s ease;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(60px + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1000;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
+      padding-left: 4px;
+      padding-right: 4px;
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-sub);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      transition: color 0.2s, background 0.2s;
+      padding: 0 2px;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+      background: rgba(37, 99, 235, 0.06);
+      border-radius: 8px;
+    }
+
+    /* Nút Thùng Rác Nổi */
+    .nav-trash-wrapper {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 56px;
+      height: 100%;
+      z-index: 1001;
+    }
+
+    .nav-trash-btn {
+      position: absolute;
+      top: -20px;
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      border: 4px solid #ffffff;
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.38);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .nav-trash-btn:active {
+      transform: scale(0.92);
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.4);
+    }
+
+    /* ========================================================
+       MODAL OVERLAY & POP-UPS
+       ======================================================== */
+    .confirm-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      opacity: 0; visibility: hidden;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      padding: 20px;
+    }
+
+    .confirm-overlay.show { opacity: 1; visibility: visible; }
+
+    .confirm-modal {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px;
+      width: 100%;
+      max-width: 290px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+      transform: scale(0.9);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .confirm-overlay.show .confirm-modal {
+      transform: scale(1);
+    }
+
+    @keyframes modalShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .confirm-modal.shake {
+      animation: modalShake 0.35s ease-in-out;
+    }
+
+    .confirm-modal h3 { 
+      font-size: 15px; 
+      font-weight: 800;
+      margin-bottom: 6px; 
+      color: var(--text-main); 
+    }
+
+    .confirm-modal p { 
+      font-size: 13px; 
+      color: var(--text-sub); 
+      margin-bottom: 12px; 
+      line-height: 1.45; 
+    }
+
+    .confirm-pass-container {
+      margin-bottom: 14px;
+    }
+
+    .confirm-pass-container input {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 10px;
+      border: 1.5px solid #cbd5e1;
+    }
+
+    .confirm-pass-container input:focus {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
+
+    .pass-error-msg {
+      font-size: 11px;
+      color: var(--danger);
+      font-weight: 700;
+      margin-top: 5px;
+      display: none;
+    }
+
+    .modal-btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      width: 100%;
+    }
+
+    .modal-btn-stack .btn {
+      width: 100%;
+      padding: 11px;
+      font-size: 13px;
+      border-radius: 10px;
+      justify-content: center;
+    }
+
+    .alert-modal-icon {
+      width: 42px;
+      height: 42px;
+      background: #eff6ff;
+      color: var(--primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 10px auto;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-sub);
+      padding: 24px 10px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- THANH CHIA SẺ LINK & MÃ QR CHO IPHONE -->
+  <div class="share-bar-wrap">
+    <div class="share-card">
+      <div class="share-header">
+        <span class="share-title">GỬI LINK &amp; MÃ QR CHO IPHONE</span>
+        <button type="button" class="btn-toggle-share" id="btnToggleShare" onclick="toggleShareBox()">MỞ</button>
+      </div>
+
+      <div class="share-body" id="shareBody">
+        <div class="share-input-row">
+          <input type="url" id="shareLinkInput" placeholder="https://..." autocomplete="off" />
+        </div>
+
+        <div class="share-actions-grid">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saoChepLink()">SAO CHÉP LINK</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="taoVaHienMaQR()">TẠO MÃ QR</button>
+        </div>
+
+        <div class="share-feedback" id="shareFeedback"></div>
+
+        <div class="qr-box-wrap" id="qrBoxWrap">
+          <div id="qrcodeCanvas"></div>
+          <div class="qr-caption" id="qrLinkCaption"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: THÀNH VIÊN -->
+  <main id="tab-members" class="tab-content active">
+    <div class="card">
+      <div id="alertThanhVien" class="status-alert"></div>
+      <div class="card-title" id="labelHanhDong">THÊM THÀNH VIÊN MỚI</div>
+      
+      <div class="form-group">
+        <label>TÊN THÀNH VIÊN</label>
+        <input type="text" id="tenThanhVien" placeholder="Nhập tên..." autocomplete="off">
+      </div>
+
+      <div class="form-row-grid">
+        <div class="form-group">
+          <label>LOẠI THÀNH VIÊN</label>
+          <select id="loaiThanhVien">
+            <option value="lon">Người Lớn (100%)</option>
+            <option value="tre">Trẻ Em (50%)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>ĐÃ THU TIỀN TRƯỚC (VNĐ)</label>
+          <input type="text" inputmode="numeric" id="daThuThanhVien" placeholder="0" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnHanhDong" onclick="xuLyLuuThanhVien()" style="flex:2;">+ THÊM MỚI</button>
+        <button class="btn btn-danger" id="btnXoaThanhVien" onclick="xoaThanhVienDangSua()" style="display:none; flex:1;">XÓA</button>
+        <button class="btn btn-cancel" id="btnHuySuaThanhVien" onclick="huySuaThanhVien()">HỦY</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">DANH SÁCH THÀNH VIÊN</div>
+      <div id="danhSachHienThi">
+        <div class="empty-state">Đang kết nối dữ liệu đám mây...</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TAB 2: PHÒNG Ở -->
+  <main id="tab-rooms" class="tab-content">
+    <div class="card">
+      <div id="alertPhong" class="status-alert"></div>
+      <div class="card-title" id="labelPhong">XẾP PHÒNG Ở</div>
+
+      <div class="form-group">
+        <label>CHỌN PHÒNG</label>
+        <select id="soPhongSelect"></select>
+      </div>
+
+      <div class="form-group">
+        <label>CHỌN THÀNH VIÊN (CHƯA CÓ PHÒNG)</label>
+        <div class="chips-container" id="nguoiTrongPhongChips"></div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnHanhDongPhong" onclick="xuLyLuuPhong()" style="flex:2;">XẾP VÀO PHÒNG</button>
+        <button class="btn btn-danger" id="btnXoaPhong" onclick="xoaPhongDangSua()" style="display:none; flex:1;">XÓA PHÒNG</button>
+        <button class="btn btn-cancel" id="btnHuySuaPhong" onclick="huySuaPhong()">HỦY</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">DANH SÁCH PHÒNG</div>
+      <div id="danhSachPhongHienThi">
+        <div class="empty-state">Chưa có phòng nào được xếp</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TAB 3: CHI TIÊU -->
+  <main id="tab-expenses" class="tab-content">
+    <div class="summary-grid">
+      <div class="stat-card expense">
+        <h3>TỔNG CHI TIÊU</h3>
+        <p id="totalExpenseDisplay">0 đ</p>
+      </div>
+      <div class="stat-card count">
+        <h3>SỐ LƯỢT CHI</h3>
+        <p id="totalCountDisplay">0 lần</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="alertChiTieu" class="status-alert"></div>
+      <div class="card-title" id="labelChiTieu">THÊM MỤC CHI TIÊU</div>
+
+      <div class="form-row-grid">
+        <div class="form-group">
+          <label>CHỌN THÀNH VIÊN CHI</label>
+          <select id="memberChiSelect">
+            <option value="">-- Chọn thành viên --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>NGÀY CHI TIÊU</label>
+          <input type="date" id="dateChi">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>NỘI DUNG CHI TIÊU</label>
+        <input type="text" id="descriptionChi" placeholder="Nội dung chi tiêu..." autocomplete="off">
+      </div>
+
+      <div class="form-group">
+        <label>SỐ TIỀN (VNĐ)</label>
+        <input type="text" inputmode="numeric" id="amountChi" placeholder="0">
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnHanhDongChiTieu" onclick="xuLyLuuChiTieu()" style="flex:2;">+ THÊM CHI TIÊU</button>
+        <button class="btn btn-danger" id="btnXoaChiTieu" onclick="xoaChiTieuDangSua()" style="display:none; flex:1;">XÓA</button>
+        <button class="btn btn-cancel" id="btnHuySuaChiTieu" onclick="huySuaChiTieu()">HỦY</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">NHẬT KÝ CHI TIÊU THEO NGÀY</div>
+      <div id="expenseListBody">
+        <div class="empty-state">Chưa có dữ liệu chi tiêu</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">TỔNG CHI TIÊU CÁ NHÂN</div>
+      <div class="summary-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 1%;">STT</th>
+              <th>Thành viên</th>
+              <th>Tổng tiền đã chi</th>
+            </tr>
+          </thead>
+          <tbody id="memberExpenseSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- TAB 4: CAMPUCHIA -->
+  <main id="tab-calc" class="tab-content">
+    <div class="card">
+      <div class="card-title">TÍNH TIỀN CHIA ĐỀU</div>
+
+      <div class="form-group">
+        <label style="text-align: center;">TỔNG HÓA ĐƠN CẦN CHIA (VNĐ)</label>
+        <input type="text" inputmode="numeric" id="tongTien" placeholder="0">
+      </div>
+
+      <div class="form-row-grid">
+        <div class="form-group">
+          <label style="text-align: center;">SỐ NGƯỜI LỚN</label>
+          <input type="number" id="nguoiLon" value="0" readonly style="text-align: center;">
+        </div>
+        <div class="form-group">
+          <label style="text-align: center;">SỐ TRẺ EM</label>
+          <input type="number" id="treEm" value="0" readonly style="text-align: center;">
+        </div>
+      </div>
+
+      <button class="btn btn-warning" onclick="tinhTienThuCong()" style="margin-top: 4px;">TÍNH TIỀN NGAY</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">KẾT QUẢ TÍNH CHI TIẾT</div>
+      <div class="calc-result-box" id="ketQua"></div>
+      
+      <button class="btn btn-success" onclick="xuatHoaDonAnh()" style="margin-top: 12px;">
+        XUẤT HÓA ĐƠN
+      </button>
+    </div>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('members', this)">THÀNH VIÊN</button>
+    <button class="nav-item" onclick="switchTab('rooms', this)">XẾP PHÒNG</button>
+    
+    <div class="nav-trash-wrapper">
+      <button class="nav-trash-btn" onclick="xoaTatCaDuLieu()" title="Xóa tất cả dữ liệu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          <line x1="10" y1="11" x2="10" y2="17"></line>
+          <line x1="14" y1="11" x2="14" y2="17"></line>
+        </svg>
+      </button>
+    </div>
+
+    <button class="nav-item" onclick="switchTab('expenses', this)">CHI TIÊU</button>
+    <button class="nav-item" onclick="switchTab('calc', this)">CAMPUCHIA</button>
+  </nav>
+
+  <!-- POP-UP 1: POP-UP XÁC NHẬN (CÓ Ô NHẬP PASS KHI XÓA TẤT CẢ) -->
+  <div class="confirm-overlay" id="customConfirmModal">
+    <div class="confirm-modal" id="modalBoxContent">
+      <h3 id="confirmTitle" style="color: var(--danger);">Xóa dữ liệu?</h3>
+      <p id="confirmMessage">Hành động này không thể hoàn tác.</p>
+      
+      <div class="confirm-pass-container" id="confirmPassGroup" style="display: none;">
+        <input type="password" id="confirmPassInput" placeholder="Nhập pass (0000)" inputmode="numeric" autocomplete="off">
+        <div class="pass-error-msg" id="confirmPassError">Mật khẩu không chính xác!</div>
+      </div>
+
+      <div class="modal-btn-stack">
+        <button class="btn btn-danger" id="btnConfirmAccept">XÓA</button>
+        <button class="btn btn-success" onclick="dongHopThoaiXacNhan()">HỦY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POP-UP 2: POP-UP THÔNG BÁO HỆ THỐNG -->
+  <div class="confirm-overlay" id="customAlertModal">
+    <div class="confirm-modal" style="max-width: 270px; padding: 22px 18px;">
+      <div class="alert-modal-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <h3 id="alertModalTitle" style="font-size: 15px; margin-bottom: 6px;">THÔNG BÁO</h3>
+      <p id="alertModalMessage" style="font-size: 13px; margin-bottom: 16px; color: var(--text-sub);"></p>
+      <div class="modal-btn-stack">
+        <button class="btn btn-primary" onclick="dongHopThoaiThongBao()">ĐÃ HIỂU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- FIREBASE CONFIGURATION ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyDc0ChRAElAyVYKScUpzSXFdwEn89vsJ6Q",
+      authDomain: "tinh-tien-2132d.firebaseapp.com",
+      databaseURL: "https://tinh-tien-2132d-default-rtdb.firebaseio.com", 
+      projectId: "tinh-tien-2132d",
+      storageBucket: "tinh-tien-2132d.firebasestorage.app",
+      messagingSenderId: "25863697358",
+      appId: "1:25863697358:web:674f5f0988ab1f6191b19f"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // App State
+    let danhSachThanhVien = [];
+    let danhSachPhong = [];
+    let danhSachChiTieu = [];
+    let tongTienHoaDon = 0;
+    
+    let viTriDangSua = -1;
+    let viTriPhongDangSua = -1;
+    let viTriChiTieuDangSua = -1;
+    
+    let giaTienNguoiLonHienTai = 0;
+    let giaTienTreEmHienTai = 0;
+    let debounceTimer;
+    
+    let hanhDongXoaHienTai = null;
+    let yeuCauNhapPass = false;
+    const MAT_KHAU_MAC_DINH = "0000";
+    let qrInstance = null;
+
+    // --- CHIA SẺ LINK & MÃ QR CHO IPHONE ---
+    function khoiTaoLinkChiaSe() {
+      const input = document.getElementById("shareLinkInput");
+      if (!input) return;
+      const currentHref = window.location.href || "";
+      if (currentHref.startsWith("http://") || currentHref.startsWith("https://")) {
+        input.value = currentHref;
+      } else {
+        input.placeholder = "Dán link https:// (GitHub Pages / Netlify) để tạo QR...";
+      }
+    }
+
+    function toggleShareBox() {
+      const body = document.getElementById("shareBody");
+      const btn = document.getElementById("btnToggleShare");
+      const isOpen = body.classList.toggle("open");
+      btn.innerText = isOpen ? "THU GỌN" : "MỞ";
+      if (isOpen && !document.getElementById("shareLinkInput").value.trim()) {
+        khoiTaoLinkChiaSe();
+      }
+    }
+
+    function layLinkChiaSeHopLe() {
+      const input = document.getElementById("shareLinkInput");
+      const raw = (input ? input.value : "").trim();
+      const target = raw || window.location.href || "";
+      if (!target || target.startsWith("file://")) {
+        return {
+          ok: false,
+          message: "Link hiện tại đang ở dạng file:// cục bộ. Hãy dán link https:// (hoặc IP mạng LAN) rồi thử lại."
+        };
+      }
+      return { ok: true, url: target };
+    }
+
+    async function saoChepLink() {
+      const check = layLinkChiaSeHopLe();
+      const feedback = document.getElementById("shareFeedback");
+      if (!check.ok) {
+        thongBao(check.message, "CHƯA CÓ LINK MỞ TRÊN IPHONE");
+        return;
+      }
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(check.url);
+        } else {
+          const tempInput = document.createElement("input");
+          tempInput.value = check.url;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          tempInput.setSelectionRange(0, 99999);
+          document.execCommand("copy");
+          document.body.removeChild(tempInput);
+        }
+        feedback.style.color = "var(--success)";
+        feedback.innerText = "Đã sao chép link! Dán vào Safari trên iPhone để mở.";
+      } catch (e) {
+        feedback.style.color = "var(--danger)";
+        feedback.innerText = "Không thể tự sao chép, hãy giữ tay vào ô link để copy.";
+      }
+    }
+
+    function taoVaHienMaQR() {
+      const check = layLinkChiaSeHopLe();
+      const feedback = document.getElementById("shareFeedback");
+      const qrWrap = document.getElementById("qrBoxWrap");
+      const qrContainer = document.getElementById("qrcodeCanvas");
+      const caption = document.getElementById("qrLinkCaption");
+
+      if (!check.ok) {
+        thongBao(check.message, "CHƯA CÓ LINK TẠO QR");
+        return;
+      }
+
+      if (typeof QRCode === "undefined") {
+        thongBao("Không tải được thư viện tạo mã QR. Vui lòng kiểm tra kết nối mạng!");
+        return;
+      }
+
+      qrContainer.innerHTML = "";
+      qrInstance = new QRCode(qrContainer, {
+        text: check.url,
+        width: 176,
+        height: 176,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      caption.innerText = check.url;
+      qrWrap.classList.add("show");
+      feedback.style.color = "#1d4ed8";
+      feedback.innerText = "Mở Camera trên iPhone và hướng vào mã QR để truy cập.";
+    }
+
+    // --- XỬ LÝ NGÀY THÁNG NĂM THEO LỊCH HIỆN TẠI ---
+    function layNgayHienTaiISO() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function chuanHoaNgayISO(dateVal) {
+      if (!dateVal) return layNgayHienTaiISO();
+      const str = String(dateVal).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (dmyMatch) {
+        const d = dmyMatch[1].padStart(2, '0');
+        const m = dmyMatch[2].padStart(2, '0');
+        const y = dmyMatch[3];
+        return `${y}-${m}-${d}`;
+      }
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, '0');
+        const d = String(parsed.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      return layNgayHienTaiISO();
+    }
+
+    function dinhDangNgayVN(isoDate) {
+      const normalized = chuanHoaNgayISO(isoDate);
+      const [y, m, d] = normalized.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function datNgayMacDinhChiTieu() {
+      const dateInput = document.getElementById("dateChi");
+      if (dateInput) {
+        dateInput.value = layNgayHienTaiISO();
+      }
+    }
+
+    // --- POP-UP THÔNG BÁO CUSTOM ---
+    function thongBao(noiDung, tieuDe = "THÔNG BÁO") {
+      document.getElementById("alertModalTitle").innerText = tieuDe;
+      document.getElementById("alertModalMessage").innerText = noiDung;
+      document.getElementById("customAlertModal").classList.add("show");
+    }
+
+    function dongHopThoaiThongBao() {
+      document.getElementById("customAlertModal").classList.remove("show");
+    }
+
+    // --- POP-UP XÁC NHẬN CUSTOM ---
+    function hienHopThoaiXacNhan(tieuDe, noiDung, hanhDongXacNhan, canPass = false) {
+      document.getElementById("confirmTitle").innerText = tieuDe;
+      document.getElementById("confirmMessage").innerText = noiDung;
+      
+      const passGroup = document.getElementById("confirmPassGroup");
+      const passInput = document.getElementById("confirmPassInput");
+      const passError = document.getElementById("confirmPassError");
+      
+      yeuCauNhapPass = canPass;
+      passInput.value = "";
+      passError.style.display = "none";
+      
+      if (canPass) {
+        passGroup.style.display = "block";
+        setTimeout(() => passInput.focus(), 150);
+      } else {
+        passGroup.style.display = "none";
+      }
+
+      document.getElementById("customConfirmModal").classList.add("show");
+      hanhDongXoaHienTai = hanhDongXacNhan;
+    }
+
+    function dongHopThoaiXacNhan() {
+      document.getElementById("customConfirmModal").classList.remove("show");
+      document.getElementById("confirmPassInput").value = "";
+      document.getElementById("confirmPassError").style.display = "none";
+      document.getElementById("modalBoxContent").classList.remove("shake");
+      hanhDongXoaHienTai = null;
+      yeuCauNhapPass = false;
+    }
+
+    document.getElementById("btnConfirmAccept").onclick = function() {
+      const modalBox = document.getElementById("modalBoxContent");
+      const passInput = document.getElementById("confirmPassInput");
+      const passError = document.getElementById("confirmPassError");
+
+      if (yeuCauNhapPass) {
+        const val = passInput.value.trim();
+        if (val !== MAT_KHAU_MAC_DINH) {
+          passError.style.display = "block";
+          modalBox.classList.remove("shake");
+          void modalBox.offsetWidth;
+          modalBox.classList.add("shake");
+          passInput.focus();
+          return;
+        }
+      }
+
+      if (typeof hanhDongXoaHienTai === "function") {
+        hanhDongXoaHienTai();
+      }
+      dongHopThoaiXacNhan();
+    };
+
+    document.getElementById("confirmPassInput").addEventListener("keypress", function(e) {
+      if (e.key === "Enter") {
+        document.getElementById("btnConfirmAccept").click();
+      }
+    });
+
+    // --- ĐỊNH DẠNG SỐ HÀNG NGÀN ---
+    function dinhDangSo(val) {
+      if (val === undefined || val === null || val === '') return '';
+      let str = String(val).replace(/\D/g, '');
+      if (!str) return '';
+      return Number(str).toLocaleString('vi-VN');
+    }
+
+    function layGiaTriSo(val) {
+      if (!val) return 0;
+      let str = String(val).replace(/\D/g, '');
+      return parseFloat(str) || 0;
+    }
+
+    function cauHinhInputTien(inputId, onInputCallback) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      
+      input.addEventListener('input', function(e) {
+        let cursorPosition = this.selectionStart;
+        let oldLength = this.value.length;
+        
+        let rawVal = layGiaTriSo(this.value);
+        this.value = rawVal > 0 ? dinhDangSo(rawVal) : '';
+        
+        let newLength = this.value.length;
+        cursorPosition = cursorPosition + (newLength - oldLength);
+        if (cursorPosition < 0) cursorPosition = 0;
+        this.setSelectionRange(cursorPosition, cursorPosition);
+
+        if (typeof onInputCallback === 'function') {
+          onInputCallback();
+        }
+      });
+    }
+
+    function escapeHTML(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // --- TAB SWITCHING ---
+    function switchTab(tabId, element) {
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+
+      document.getElementById(`tab-${tabId}`).classList.add('active');
+      if (element) element.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      khoiTaoLinkChiaSe();
+      datNgayMacDinhChiTieu();
+      cauHinhInputTien("daThuThanhVien");
+      cauHinhInputTien("amountChi");
+      cauHinhInputTien("tongTien", triHoanLuuHoaDon);
+    });
+
+    // --- REALTIME SYNC ---
+    db.ref("dulieu_nhom").on("value", (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        danhSachThanhVien = (data.thanhVien || []).map(tv => ({
+          ...tv,
+          chi: parseFloat(tv.chi) || 0,
+          daThu: parseFloat(tv.daThu) || 0
+        }));
+        danhSachPhong = data.phongO || [];
+        danhSachChiTieu = (data.chiTieu || []).map(item => ({
+          ...item,
+          amount: parseFloat(item.amount) || 0,
+          date: chuanHoaNgayISO(item.date)
+        }));
+        tongTienHoaDon = parseFloat(data.tongHoaDon) || 0;
+      } else {
+        danhSachThanhVien = [];
+        danhSachPhong = [];
+        danhSachChiTieu = [];
+        tongTienHoaDon = 0;
+      }
+      
+      dongBoChiTieuSangThanhVienVaHoaDon();
+      donDepThanhVienRacTrongPhong();
+      tinhToanDonGiaQuy();
+      capNhatGiaoDienDanhSach();
+      capNhatGiaoDienPhong();
+      capNhatGiaoDienChiTieu();
+      capNhatDropdownPhongO(); 
+      capNhatChipsThanhVien(); 
+      capNhatDropdownThanhVienChi();
+    });
+
+    function dayDuLieuLenCloud() {
+      donDepThanhVienRacTrongPhong();
+      db.ref("dulieu_nhom").set({
+        thanhVien: danhSachThanhVien,
+        phongO: danhSachPhong,
+        chiTieu: danhSachChiTieu,
+        tongHoaDon: tongTienHoaDon
+      });
+    }
+
+    function dongBoChiTieuSangThanhVienVaHoaDon() {
+      let tongChiAll = 0;
+      let mapChiTheoTen = {};
+
+      danhSachChiTieu.forEach(item => {
+        let amount = item.amount || 0;
+        tongChiAll += amount;
+        let name = (item.member || "").trim().toLowerCase();
+        if (name) {
+          mapChiTheoTen[name] = (mapChiTheoTen[name] || 0) + amount;
+        }
+      });
+
+      danhSachThanhVien.forEach(tv => {
+        let lowerName = tv.ten.trim().toLowerCase();
+        tv.chi = mapChiTheoTen[lowerName] || 0;
+        tv.daThu = parseFloat(tv.daThu) || 0;
+      });
+
+      if (tongChiAll > 0 && tongTienHoaDon === 0) {
+        tongTienHoaDon = tongChiAll;
+      }
+
+      if (document.activeElement !== document.getElementById("tongTien")) {
+        document.getElementById("tongTien").value = tongTienHoaDon ? dinhDangSo(tongTienHoaDon) : "";
+      }
+    }
+
+    function donDepThanhVienRacTrongPhong() {
+      let mangTenHopLe = danhSachThanhVien.map(tv => tv.ten);
+      let coThayDoi = false;
+
+      danhSachPhong.forEach(p => {
+        if (p.nguoiO) {
+          let mangNguoi = p.nguoiO.split(", ");
+          let mangSauLoc = mangNguoi.filter(n => mangTenHopLe.includes(n));
+          
+          if (mangNguoi.length !== mangSauLoc.length) {
+            p.nguoiO = mangSauLoc.join(", ");
+            coThayDoi = true;
+          }
+        }
+      });
+
+      let soLuongPhongTruoc = danhSachPhong.length;
+      danhSachPhong = danhSachPhong.filter(p => p.nguoiO && p.nguoiO.trim() !== "");
+      if (danhSachPhong.length !== soLuongPhongTruoc) coThayDoi = true;
+      
+      return coThayDoi;
+    }
+
+    // --- HÀNH ĐỘNG XÓA TẤT CẢ DỮ LIỆU (CÓ PASS) ---
+    function xoaTatCaDuLieu() {
+      hienHopThoaiXacNhan(
+        "XÓA TẤT CẢ DỮ LIỆU?",
+        "Toàn bộ thông tin thành viên, phòng ở và chi tiêu sẽ bị xóa sạch!",
+        function() {
+          danhSachThanhVien = [];
+          danhSachPhong = [];
+          danhSachChiTieu = [];
+          tongTienHoaDon = 0;
+          
+          huySuaThanhVien();
+          huySuaPhong();
+          huySuaChiTieu();
+          
+          dayDuLieuLenCloud();
+        },
+        true
+      );
+    }
+
+    function triHoanLuuHoaDon() {
+      tongTienHoaDon = layGiaTriSo(document.getElementById("tongTien").value);
+      tinhToanDonGiaQuy();
+      capNhatGiaoDienDanhSach();
+
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        dayDuLieuLenCloud();
+      }, 500);
+    }
+
+    function capNhatDropdownPhongO() {
+      const soPhongSelect = document.getElementById("soPhongSelect");
+      let htmlOptions = '<option value="">-- Chọn số phòng (1 - 20) --</option>';
+      let mảngPhongDaXep = danhSachPhong.map(p => p.soPhong);
+
+      for (let i = 1; i <= 20; i++) {
+        let tenPhong = `Phòng ${i}`;
+        let hopLe = false;
+        if (viTriPhongDangSua !== -1 && danhSachPhong[viTriPhongDangSua]?.soPhong === tenPhong) {
+          hopLe = true;
+        }
+
+        if (!mảngPhongDaXep.includes(tenPhong) || hopLe) {
+          htmlOptions += `<option value="${tenPhong}">${tenPhong.toUpperCase()}</option>`;
+        }
+      }
+      soPhongSelect.innerHTML = htmlOptions;
+    }
+
+    function capNhatChipsThanhVien() {
+      const container = document.getElementById("nguoiTrongPhongChips");
+      let tapHopNguoiDaCoPhong = [];
+      
+      danhSachPhong.forEach((p, idx) => {
+        if (viTriPhongDangSua === idx) return;
+        if (p.nguoiO) {
+          tapHopNguoiDaCoPhong = tapHopNguoiDaCoPhong.concat(p.nguoiO.split(", "));
+        }
+      });
+
+      let html = '';
+      danhSachThanhVien.forEach((tv, index) => {
+        if (!tapHopNguoiDaCoPhong.includes(tv.ten)) {
+          const loaiGhiChu = tv.loai === "lon" ? "Người Lớn" : "Trẻ Em";
+          html += `
+            <div class="chip-item" data-value="${escapeHTML(tv.ten)}" onclick="toggleChipSelection(this)">
+              <span><b>${index + 1}.</b> ${escapeHTML(tv.ten)}</span>
+              <span style="font-size: 11px; opacity: 0.8; font-weight: 600;">${loaiGhiChu}</span>
+            </div>`;
+        }
+      });
+
+      if (!html) {
+        container.innerHTML = '<div style="font-size:12px; color:var(--text-sub); padding:4px; text-align:center;">Tất cả thành viên đã được xếp phòng!</div>';
+      } else {
+        container.innerHTML = html;
+      }
+    }
+
+    function toggleChipSelection(el) {
+      el.classList.toggle('selected');
+    }
+
+    function capNhatDropdownThanhVienChi() {
+      const select = document.getElementById("memberChiSelect");
+      let options = '<option value="">-- Chọn thành viên --</option>';
+      danhSachThanhVien.forEach(tv => {
+        options += `<option value="${escapeHTML(tv.ten)}">${escapeHTML(tv.ten)}</option>`;
+      });
+      select.innerHTML = options;
+    }
+
+    // --- QUẢN LÝ THÀNH VIÊN ---
+    function huySuaThanhVien() {
+      viTriDangSua = -1;
+      document.getElementById("tenThanhVien").value = "";
+      document.getElementById("loaiThanhVien").value = "lon";
+      document.getElementById("daThuThanhVien").value = "";
+      
+      document.getElementById("btnHanhDong").innerText = "+ THÊM MỚI";
+      document.getElementById("btnHanhDong").classList.remove("btn-warning");
+      document.getElementById("btnHanhDong").classList.add("btn-primary");
+      document.getElementById("btnXoaThanhVien").style.display = "none";
+      document.getElementById("btnHuySuaThanhVien").style.display = "none";
+      document.getElementById("labelHanhDong").innerText = "THÊM THÀNH VIÊN MỚI";
+      document.getElementById("alertThanhVien").style.display = "none";
+    }
+
+    function xuLyLuuThanhVien() {
+      const tenInput = document.getElementById("tenThanhVien");
+      const loaiSelect = document.getElementById("loaiThanhVien");
+      const daThuInput = document.getElementById("daThuThanhVien");
+      
+      const ten = tenInput.value.trim();
+      const loai = loaiSelect.value;
+      const daThu = layGiaTriSo(daThuInput.value);
+
+      if (!ten) {
+        thongBao("Vui lòng nhập tên thành viên!");
+        return;
+      }
+
+      if (viTriDangSua === -1) {
+        const trungTen = danhSachThanhVien.some(tv => tv.ten.toLowerCase() === ten.toLowerCase());
+        if (trungTen) {
+          thongBao(`Tên "${ten}" đã tồn tại trong danh sách!`);
+          return;
+        }
+        danhSachThanhVien.push({ ten, loai, chi: 0, daThu });
+      } else {
+        const trungTenNguoiKhac = danhSachThanhVien.some((tv, idx) => idx !== viTriDangSua && tv.ten.toLowerCase() === ten.toLowerCase());
+        if (trungTenNguoiKhac) {
+          thongBao(`Tên "${ten}" đã trùng với thành viên khác!`);
+          return;
+        }
+
+        let tenCu = danhSachThanhVien[viTriDangSua].ten;
+        let chiCu = danhSachThanhVien[viTriDangSua].chi || 0;
+        
+        if (tenCu !== ten) {
+          danhSachPhong.forEach(p => {
+            if (p.nguoiO) {
+              let mangNguoi = p.nguoiO.split(", ");
+              mangNguoi = mangNguoi.map(n => n === tenCu ? ten : n);
+              p.nguoiO = mangNguoi.join(", ");
+            }
+          });
+          danhSachChiTieu.forEach(item => {
+            if (item.member === tenCu) item.member = ten;
+          });
+        }
+
+        danhSachThanhVien[viTriDangSua] = { ten, loai, chi: chiCu, daThu };
+        huySuaThanhVien();
+      }
+      
+      tenInput.value = "";
+      loaiSelect.value = "lon";
+      daThuInput.value = "";
+      
+      dayDuLieuLenCloud();
+    }
+
+    function kichHoatCheDoSua(index) {
+      viTriDangSua = index;
+      const thanhVien = danhSachThanhVien[index];
+
+      document.getElementById("tenThanhVien").value = thanhVien.ten;
+      document.getElementById("loaiThanhVien").value = thanhVien.loai;
+      document.getElementById("daThuThanhVien").value = (thanhVien.daThu || 0) > 0 ? dinhDangSo(thanhVien.daThu) : "";
+
+      const btnHanhDong = document.getElementById("btnHanhDong");
+      const btnXoa = document.getElementById("btnXoaThanhVien");
+      const btnHuy = document.getElementById("btnHuySuaThanhVien");
+      const labelHanhDong = document.getElementById("labelHanhDong");
+      const alertThanhVien = document.getElementById("alertThanhVien");
+      
+      btnHanhDong.innerText = "CẬP NHẬT";
+      btnHanhDong.classList.remove("btn-primary");
+      btnHanhDong.classList.add("btn-warning");
+      btnXoa.style.display = "block";
+      btnHuy.style.display = "block";
+      labelHanhDong.innerText = "SỬA / XÓA THÀNH VIÊN";
+      
+      alertThanhVien.innerHTML = `Đang sửa: <b>${escapeHTML(thanhVien.ten.toUpperCase())}</b>`;
+      alertThanhVien.style.display = "block";
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function xoaThanhVienDangSua() {
+      if (viTriDangSua !== -1) {
+        xoaThanhVien(viTriDangSua);
+      }
+    }
+
+    function xoaThanhVien(index) {
+      if (index < 0 || index >= danhSachThanhVien.length) return;
+      let tenXoa = danhSachThanhVien[index].ten;
+      
+      hienHopThoaiXacNhan(
+        "Xóa thành viên?", 
+        `Xóa "${escapeHTML(tenXoa.toUpperCase())}" khỏi danh sách?`, 
+        function() {
+          danhSachThanhVien.splice(index, 1);
+          huySuaThanhVien();
+          dayDuLieuLenCloud(); 
+        },
+        false
+      );
+    }
+
+    // --- QUẢN LÝ PHÒNG Ở ---
+    function huySuaPhong() {
+      viTriPhongDangSua = -1;
+      document.getElementById("soPhongSelect").value = "";
+      
+      document.getElementById("btnHanhDongPhong").innerText = "XẾP VÀO PHÒNG";
+      document.getElementById("btnHanhDongPhong").classList.remove("btn-warning");
+      document.getElementById("btnHanhDongPhong").classList.add("btn-primary");
+      document.getElementById("btnXoaPhong").style.display = "none";
+      document.getElementById("btnHuySuaPhong").style.display = "none";
+      document.getElementById("labelPhong").innerText = "XẾP PHÒNG Ở";
+      document.getElementById("alertPhong").style.display = "none";
+      
+      capNhatDropdownPhongO();
+      capNhatChipsThanhVien();
+    }
+
+    function xuLyLuuPhong() {
+      const soPhongSelect = document.getElementById("soPhongSelect");
+      const chipsSelected = document.querySelectorAll("#nguoiTrongPhongChips .chip-item.selected");
+
+      const soPhong = soPhongSelect.value;
+      let danhSachDuocChon = Array.from(chipsSelected).map(chip => chip.getAttribute("data-value"));
+
+      if (!soPhong) {
+        thongBao("Vui lòng chọn số phòng!");
+        return;
+      }
+      if (danhSachDuocChon.length === 0) {
+        thongBao("Vui lòng chọn ít nhất 1 thành viên!");
+        return;
+      }
+
+      danhSachDuocChon.sort((a, b) => {
+        const indexA = danhSachThanhVien.findIndex(tv => tv.ten === a);
+        const indexB = danhSachThanhVien.findIndex(tv => tv.ten === b);
+        return indexA - indexB;
+      });
+
+      if (viTriPhongDangSua === -1) {
+        let phongDaCo = danhSachPhong.find(p => p.soPhong === soPhong);
+        if (phongDaCo) {
+          let mảngNguoiHienTai = phongDaCo.nguoiO ? phongDaCo.nguoiO.split(", ") : [];
+          danhSachDuocChon.forEach(nguoi => {
+            if (!mảngNguoiHienTai.includes(nguoi)) mảngNguoiHienTai.push(nguoi);
+          });
+          phongDaCo.nguoiO = mảngNguoiHienTai.join(", ");
+        } else {
+          danhSachPhong.push({ soPhong, nguoiO: danhSachDuocChon.join(", ") });
+        }
+      } else {
+        danhSachPhong[viTriPhongDangSua] = { soPhong, nguoiO: danhSachDuocChon.join(", ") };
+        huySuaPhong();
+      }
+
+      soPhongSelect.value = "";
+      dayDuLieuLenCloud();
+    }
+
+    function kichHoatCheDoSuaPhong(index) {
+      viTriPhongDangSua = index;
+      const phong = danhSachPhong[index];
+
+      const btnHanhDongPhong = document.getElementById("btnHanhDongPhong");
+      const btnXoaPhong = document.getElementById("btnXoaPhong");
+      const btnHuyPhong = document.getElementById("btnHuySuaPhong");
+      const labelPhong = document.getElementById("labelPhong");
+      const alertPhong = document.getElementById("alertPhong");
+
+      btnHanhDongPhong.innerText = "CẬP NHẬT PHÒNG";
+      btnHanhDongPhong.classList.remove("btn-primary");
+      btnHanhDongPhong.classList.add("btn-warning");
+      btnXoaPhong.style.display = "block";
+      btnHuyPhong.style.display = "block";
+      labelPhong.innerText = "THAY ĐỔI / XÓA PHÒNG";
+      
+      alertPhong.innerHTML = `Đang chỉnh sửa: <b>${escapeHTML(phong.soPhong.toUpperCase())}</b>`;
+      alertPhong.style.display = "block";
+
+      capNhatDropdownPhongO();
+      document.getElementById("soPhongSelect").value = phong.soPhong;
+      
+      capNhatChipsThanhVien();
+
+      let mảngThànhViênCũ = phong.nguoiO.split(", ");
+      document.querySelectorAll("#nguoiTrongPhongChips .chip-item").forEach(chip => {
+        if (mảngThànhViênCũ.includes(chip.getAttribute("data-value"))) {
+          chip.classList.add("selected");
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function xoaPhongDangSua() {
+      if (viTriPhongDangSua !== -1) {
+        xoaPhong(viTriPhongDangSua);
+      }
+    }
+
+    function xoaPhong(index) {
+      if (index < 0 || index >= danhSachPhong.length) return;
+      let tenPhong = danhSachPhong[index].soPhong;
+
+      hienHopThoaiXacNhan(
+        "Xóa phòng?",
+        `Hủy thông tin ở của "${escapeHTML(tenPhong.toUpperCase())}"?`,
+        function() {
+          danhSachPhong.splice(index, 1);
+          huySuaPhong();
+          dayDuLieuLenCloud();
+        },
+        false
+      );
+    }
+
+    function capNhatGiaoDienPhong() {
+      const container = document.getElementById("danhSachPhongHienThi");
+      if (danhSachPhong.length === 0) {
+        container.innerHTML = '<div class="empty-state">Chưa có phòng nào được xếp</div>';
+        return;
+      }
+
+      let html = "";
+      danhSachPhong.forEach((p, index) => {
+        let mảngNguoi = p.nguoiO ? p.nguoiO.split(", ") : [];
+
+        mảngNguoi.sort((a, b) => {
+          const idxA = danhSachThanhVien.findIndex(tv => tv.ten === a);
+          const idxB = danhSachThanhVien.findIndex(tv => tv.ten === b);
+          return idxA - idxB;
+        });
+
+        let listNguoiHtml = mảngNguoi.map(ten => {
+          const tvIndex = danhSachThanhVien.findIndex(tv => tv.ten === ten);
+          const stt = tvIndex !== -1 ? tvIndex + 1 : "-";
+          const tvObj = danhSachThanhVien[tvIndex];
+          const loaiText = tvObj ? (tvObj.loai === "lon" ? "Người Lớn" : "Trẻ Em") : "";
+          
+          return `
+            <div class="room-occupant-row">
+              <span><b>${stt}.</b> ${escapeHTML(ten)}</span>
+              <span style="font-size:11px; opacity:0.8; font-weight:600;">${loaiText}</span>
+            </div>`;
+        }).join("");
+
+        html += `
+          <div class="item-card" data-drag-type="room" data-index="${index}" onclick="kichHoatCheDoSuaPhong(${index})">
+            <div class="item-header">
+              <span class="item-name">
+                <span class="drag-handle">⋮⋮</span> ${escapeHTML(p.soPhong.toUpperCase())}
+              </span>
+            </div>
+            <div class="room-occupants">${listNguoiHtml}</div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+      ganSuKienKeoTha();
+    }
+
+    // --- QUẢN LÝ CHI TIÊU ---
+    function huySuaChiTieu() {
+      viTriChiTieuDangSua = -1;
+      document.getElementById("memberChiSelect").value = "";
+      datNgayMacDinhChiTieu();
+      document.getElementById("descriptionChi").value = "";
+      document.getElementById("amountChi").value = "";
+
+      const btnHanhDong = document.getElementById("btnHanhDongChiTieu");
+      const btnXoa = document.getElementById("btnXoaChiTieu");
+      const btnHuy = document.getElementById("btnHuySuaChiTieu");
+      const label = document.getElementById("labelChiTieu");
+      const alertBox = document.getElementById("alertChiTieu");
+
+      btnHanhDong.innerText = "+ THÊM CHI TIÊU";
+      btnHanhDong.classList.remove("btn-warning");
+      btnHanhDong.classList.add("btn-primary");
+      btnXoa.style.display = "none";
+      btnHuy.style.display = "none";
+      label.innerText = "THÊM MỤC CHI TIÊU";
+      alertBox.style.display = "none";
+    }
+
+    function xuLyLuuChiTieu() {
+      const member = document.getElementById("memberChiSelect").value.trim();
+      const dateInputVal = document.getElementById("dateChi").value;
+      const date = chuanHoaNgayISO(dateInputVal);
+      const description = document.getElementById("descriptionChi").value.trim();
+      const amount = layGiaTriSo(document.getElementById("amountChi").value);
+
+      if (!member) {
+        thongBao("Vui lòng chọn thành viên chi!");
+        return;
+      }
+
+      if (!description || amount <= 0) {
+        thongBao("Vui lòng nhập đầy đủ Nội dung và Số tiền!");
+        return;
+      }
+
+      if (viTriChiTieuDangSua === -1) {
+        danhSachChiTieu.push({ member, date, description, amount });
+      } else {
+        danhSachChiTieu[viTriChiTieuDangSua] = { member, date, description, amount };
+        huySuaChiTieu();
+      }
+
+      document.getElementById("memberChiSelect").value = "";
+      datNgayMacDinhChiTieu();
+      document.getElementById("descriptionChi").value = "";
+      document.getElementById("amountChi").value = "";
+
+      let tongChi = danhSachChiTieu.reduce((sum, item) => sum + (item.amount || 0), 0);
+      tongTienHoaDon = tongChi;
+
+      dayDuLieuLenCloud();
+    }
+
+    function kichHoatCheDoSuaChiTieu(index) {
+      viTriChiTieuDangSua = index;
+      const item = danhSachChiTieu[index];
+
+      document.getElementById("memberChiSelect").value = item.member || "";
+      document.getElementById("dateChi").value = chuanHoaNgayISO(item.date);
+      document.getElementById("descriptionChi").value = item.description;
+      document.getElementById("amountChi").value = item.amount ? dinhDangSo(item.amount) : "";
+
+      const btnHanhDong = document.getElementById("btnHanhDongChiTieu");
+      const btnXoa = document.getElementById("btnXoaChiTieu");
+      const btnHuy = document.getElementById("btnHuySuaChiTieu");
+      const label = document.getElementById("labelChiTieu");
+      const alertBox = document.getElementById("alertChiTieu");
+
+      btnHanhDong.innerText = "CẬP NHẬT CHI TIÊU";
+      btnHanhDong.classList.remove("btn-primary");
+      btnHanhDong.classList.add("btn-warning");
+      btnXoa.style.display = "block";
+      btnHuy.style.display = "block";
+      label.innerText = "SỬA / XÓA MỤC CHI TIÊU";
+
+      alertBox.innerHTML = `Đang chọn khoản chi ngày <b>${escapeHTML(dinhDangNgayVN(item.date))}</b> của <b>${escapeHTML((item.member || '').toUpperCase())}</b>`;
+      alertBox.style.display = "block";
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function xoaChiTieuDangSua() {
+      if (viTriChiTieuDangSua !== -1) {
+        xoaChiTieu(viTriChiTieuDangSua);
+      }
+    }
+
+    function xoaChiTieu(index) {
+      if (index < 0 || index >= danhSachChiTieu.length) return;
+      const item = danhSachChiTieu[index];
+      hienHopThoaiXacNhan(
+        "Xóa khoản chi tiêu?",
+        `Xóa khoản "${escapeHTML(item.description)}" (${dinhDangSo(item.amount)} đ) ngày ${dinhDangNgayVN(item.date)} của ${escapeHTML(item.member)}?`,
+        function() {
+          danhSachChiTieu.splice(index, 1);
+          huySuaChiTieu();
+          let tongChi = danhSachChiTieu.reduce((sum, i) => sum + (i.amount || 0), 0);
+          tongTienHoaDon = tongChi;
+          dayDuLieuLenCloud();
+        },
+        false
+      );
+    }
+
+    function capNhatGiaoDienChiTieu() {
+      const listContainer = document.getElementById("expenseListBody");
+      const summaryBody = document.getElementById("memberExpenseSummaryBody");
+
+      listContainer.innerHTML = "";
+      summaryBody.innerHTML = "";
+
+      let total = 0;
+      let stats = {};
+
+      if (danhSachChiTieu.length === 0) {
+        listContainer.innerHTML = `<div class="empty-state">Chưa có dữ liệu chi tiêu</div>`;
+      } else {
+        const groupedByDate = new Map();
+
+        danhSachChiTieu.forEach((item, index) => {
+          const amount = item.amount || 0;
+          total += amount;
+          const mName = item.member || "Vô danh";
+          stats[mName] = (stats[mName] || 0) + amount;
+
+          const isoDate = chuanHoaNgayISO(item.date);
+          if (!groupedByDate.has(isoDate)) {
+            groupedByDate.set(isoDate, {
+              date: isoDate,
+              items: [],
+              dayTotal: 0
+            });
+          }
+          const group = groupedByDate.get(isoDate);
+          group.items.push({ item, originalIndex: index });
+          group.dayTotal += amount;
+        });
+
+        const sortedGroups = Array.from(groupedByDate.values()).sort((a, b) => b.date.localeCompare(a.date));
+
+        let groupsHtml = "";
+        sortedGroups.forEach(group => {
+          const rowsHtml = group.items.map(({ item, originalIndex }, idxInDay) => `
+            <tr onclick="kichHoatCheDoSuaChiTieu(${originalIndex})">
+              <td><b>${idxInDay + 1}</b></td>
+              <td style="font-weight: 600;">${escapeHTML(item.member)}</td>
+              <td>${escapeHTML(item.description)}</td>
+              <td class="chi-amount">${(item.amount || 0).toLocaleString('vi-VN')} đ</td>
+            </tr>
+          `).join("");
+
+          groupsHtml += `
+            <div class="expense-day-group">
+              <div class="expense-day-header">
+                <span class="expense-day-date">Ngày ${escapeHTML(dinhDangNgayVN(group.date))}</span>
+                <div class="expense-day-meta">
+                  <span class="expense-day-badge">${group.items.length} khoản</span>
+                  <span class="expense-day-total">${group.dayTotal.toLocaleString('vi-VN')} đ</span>
+                </div>
+              </div>
+              <div class="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 1%;">STT</th>
+                      <th>Thành viên</th>
+                      <th>Nội dung</th>
+                      <th>Số tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        });
+
+        listContainer.innerHTML = groupsHtml;
+      }
+
+      const memberKeys = Object.keys(stats);
+      if (memberKeys.length === 0) {
+        summaryBody.innerHTML = `<tr><td colspan="3" class="empty-state">Chưa có dữ liệu cá nhân</td></tr>`;
+      } else {
+        memberKeys.forEach((name, idx) => {
+          summaryBody.innerHTML += `
+            <tr>
+              <td><b>${idx + 1}</b></td>
+              <td style="font-weight: 600;">${escapeHTML(name)}</td>
+              <td class="chi-amount">${stats[name].toLocaleString('vi-VN')} đ</td>
+            </tr>`;
+        });
+      }
+
+      document.getElementById("totalExpenseDisplay").innerText = total.toLocaleString('vi-VN') + " đ";
+      document.getElementById("totalCountDisplay").innerText = danhSachChiTieu.length + " lần";
+    }
+
+    // --- CAMPUCHIA & TÍNH TIỀN ---
+    function lamTron1000(number) {
+      return Math.round(number / 1000) * 1000;
+    }
+
+    function tinhToanDonGiaQuy() {
+      let soNguoiLon = 0;
+      let soTreEm = 0;
+
+      danhSachThanhVien.forEach(tv => {
+        if (tv.loai === "lon") soNguoiLon++;
+        else soTreEm++;
+      });
+
+      document.getElementById("nguoiLon").value = soNguoiLon;
+      document.getElementById("treEm").value = soTreEm;
+
+      if (tongTienHoaDon <= 0 || (soNguoiLon === 0 && soTreEm === 0)) {
+        giaTienNguoiLonHienTai = 0;
+        giaTienTreEmHienTai = 0;
+        return;
+      }
+
+      const tongSuat = soNguoiLon + (soTreEm * 0.5);
+      const tien1Suat = tongTienHoaDon / tongSuat;
+
+      giaTienNguoiLonHienTai = lamTron1000(tien1Suat);
+      giaTienTreEmHienTai = lamTron1000(tien1Suat * 0.5);
+    }
+
+    function capNhatGiaoDienDanhSach() {
+      const container = document.getElementById("danhSachHienThi");
+      
+      if (danhSachThanhVien.length === 0) {
+        container.innerHTML = '<div class="empty-state">Chưa có thành viên nào</div>';
+        document.getElementById("ketQua").innerHTML = "";
+        return;
+      }
+
+      let html = "";
+      let tongDaThuTruoc = 0;
+
+      danhSachThanhVien.forEach((tv, index) => {
+        const isLon = tv.loai === "lon";
+        const tagClass = isLon ? "tag-lon" : "tag-tre";
+        const lenLoai = isLon ? "Người Lớn" : "Trẻ Em";
+        const tienThuTuDong = isLon ? giaTienNguoiLonHienTai : giaTienTreEmHienTai;
+        const daChi = tv.chi || 0;
+        const daThu = tv.daThu || 0;
+        tongDaThuTruoc += daThu;
+
+        const soDu = (daChi + daThu) - tienThuTuDong;
+        const classSoDu = soDu >= 0 ? "so-du-duong" : "so-du-am";
+        const chuoiHienThiSoDu = soDu > 0 ? `+${soDu.toLocaleString('vi-VN')}` : soDu.toLocaleString('vi-VN');
+
+        html += `
+          <div class="item-card" data-drag-type="member" data-index="${index}" onclick="kichHoatCheDoSua(${index})">
+            <div class="item-header">
+              <div class="item-name">
+                <span class="drag-handle">⋮⋮</span>
+                <span>${index + 1}. ${escapeHTML(tv.ten)}</span>
+                <span class="tag-type ${tagClass}">${lenLoai}</span>
+              </div>
+            </div>
+            <div class="item-details">
+              <div><span>CẦN THU</span><b>${tienThuTuDong.toLocaleString('vi-VN')} đ</b></div>
+              <div><span>ĐÃ THU</span><b class="thu-truoc-val">${daThu.toLocaleString('vi-VN')} đ</b></div>
+              <div><span>ĐÃ CHI</span><b>${daChi.toLocaleString('vi-VN')} đ</b></div>
+              <div><span>CÒN LẠI</span><b class="${classSoDu}">${chuoiHienThiSoDu} đ</b></div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+      hienThiKetQuaTinhTien(tongDaThuTruoc);
+      ganSuKienKeoTha();
+    }
+
+    function tinhTienThuCong() {
+      tongTienHoaDon = layGiaTriSo(document.getElementById("tongTien").value);
+      tinhToanDonGiaQuy();
+      capNhatGiaoDienDanhSach();
+      dayDuLieuLenCloud();
+    }
+
+    function hienThiKetQuaTinhTien(tongDaThuTruoc = 0) {
+      const nguoiLon = parseInt(document.getElementById("nguoiLon").value) || 0;
+      const treEm = parseInt(document.getElementById("treEm").value) || 0;
+
+      if (tongTienHoaDon <= 0 || (nguoiLon === 0 && treEm === 0)) {
+        document.getElementById("ketQua").innerHTML = "";
+        return;
+      }
+
+      const tongThuThucTe = (giaTienNguoiLonHienTai * nguoiLon) + (giaTienTreEmHienTai * treEm);
+      const chenhLech = tongThuThucTe - tongTienHoaDon;
+      
+      let thongBaoChenhLech = "";
+      if (chenhLech > 0) {
+        thongBaoChenhLech = `<div style="font-size: 13px; margin-top: 6px; color: #b45309; font-weight: 600;">Thu dư theo suất: +${chenhLech.toLocaleString('vi-VN')} VNĐ</div>`;
+      } else if (chenhLech < 0) {
+        thongBaoChenhLech = `<div style="font-size: 13px; margin-top: 6px; color: #b45309; font-weight: 600;">Thu thiếu theo suất: ${chenhLech.toLocaleString('vi-VN')} VNĐ</div>`;
+      } else {
+        thongBaoChenhLech = `<div style="font-size: 13px; margin-top: 6px; color: var(--success); font-weight: 600;">Số tiền khớp hoàn toàn!</div>`;
+      }
+
+      document.getElementById("ketQua").innerHTML = `
+        <div>Người Lớn (100%): <b style="color:#dc2626;">${giaTienNguoiLonHienTai.toLocaleString('vi-VN')} VNĐ</b></div>
+        <div>Trẻ Em (50%): <b style="color:#dc2626;">${giaTienTreEmHienTai.toLocaleString('vi-VN')} VNĐ</b></div>
+        <div>Tổng đã thu trước: <b style="color:#1d4ed8;">${tongDaThuTruoc.toLocaleString('vi-VN')} VNĐ</b></div>
+        <hr style="margin: 10px 0; border: 0; border-top: 1px dashed #bfdbfe;">
+        <div>Tổng thực thu: <b>${tongThuThucTe.toLocaleString('vi-VN')} VNĐ</b></div>
+        ${thongBaoChenhLech}
+      `;
+    }
+
+    // --- CƠ CHẾ KÉO THẢ / NHẤN GIỮ ĐỔI VỊ TRÍ ---
+    let draggedIndex = null;
+    let dragType = null;
+    let touchTimeout = null;
+
+    function hoanDoiViTri(type, tuViTri, denViTri) {
+      if (tuViTri === denViTri) return;
+
+      if (type === "member") {
+        const itemMoved = danhSachThanhVien.splice(tuViTri, 1)[0];
+        danhSachThanhVien.splice(denViTri, 0, itemMoved);
+      } else if (type === "room") {
+        const itemMoved = danhSachPhong.splice(tuViTri, 1)[0];
+        danhSachPhong.splice(denViTri, 0, itemMoved);
+      }
+      dayDuLieuLenCloud();
+    }
+
+    function ganSuKienKeoTha() {
+      const cards = document.querySelectorAll('.item-card');
+      cards.forEach(card => {
+        const type = card.getAttribute('data-drag-type');
+        const index = parseInt(card.getAttribute('data-index'), 10);
+
+        card.setAttribute('draggable', 'true');
+
+        card.ondragstart = (e) => {
+          draggedIndex = index;
+          dragType = type;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        };
+
+        card.ondragend = () => {
+          card.classList.remove('dragging');
+          draggedIndex = null;
+          dragType = null;
+        };
+
+        card.ondragover = (e) => {
+          e.preventDefault();
+        };
+
+        card.ondrop = (e) => {
+          e.preventDefault();
+          if (dragType === type && draggedIndex !== null && draggedIndex !== index) {
+            hoanDoiViTri(type, draggedIndex, index);
+          }
+        };
+
+        card.ontouchstart = (e) => {
+          touchTimeout = setTimeout(() => {
+            draggedIndex = index;
+            dragType = type;
+            card.classList.add('dragging');
+          }, 200);
+        };
+
+        card.ontouchmove = () => {
+          if (draggedIndex === null) {
+            clearTimeout(touchTimeout);
+          }
+        };
+
+        card.ontouchend = (e) => {
+          clearTimeout(touchTimeout);
+          if (draggedIndex !== null && dragType === type) {
+            const touch = e.changedTouches[0];
+            const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+            const targetCard = targetEl ? targetEl.closest('.item-card') : null;
+
+            if (targetCard && targetCard.getAttribute('data-drag-type') === type) {
+              const targetIndex = parseInt(targetCard.getAttribute('data-index'), 10);
+              if (!isNaN(targetIndex) && targetIndex !== draggedIndex) {
+                hoanDoiViTri(type, draggedIndex, targetIndex);
+              }
+            }
+            card.classList.remove('dragging');
+            draggedIndex = null;
+            dragType = null;
+          }
+        };
+      });
+    }
+
+    // --- XUẤT HÓA ĐƠN THÀNH FILE ẢNH (PNG) ---
+    async function xuatHoaDonAnh() {
+      if (tongTienHoaDon <= 0 || danhSachThanhVien.length === 0) {
+        thongBao("Vui lòng nhập tổng hóa đơn và thêm thành viên để xuất hóa đơn!");
+        return;
+      }
+
+      let invContainer = document.getElementById("hiddenInvoiceTemplate");
+      if (!invContainer) {
+        invContainer = document.createElement("div");
+        invContainer.id = "hiddenInvoiceTemplate";
+        invContainer.style.position = "absolute";
+        invContainer.style.left = "-9999px";
+        invContainer.style.top = "-9999px";
+        invContainer.style.width = "620px";
+        invContainer.style.background = "#ffffff";
+        invContainer.style.padding = "28px 24px";
+        invContainer.style.borderRadius = "16px";
+        invContainer.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        invContainer.style.color = "#0f172a";
+        invContainer.style.boxShadow = "0 10px 25px rgba(0,0,0,0.1)";
+        document.body.appendChild(invContainer);
+      }
+
+      let membersHtml = "";
+      danhSachThanhVien.forEach((tv, i) => {
+        const isLon = tv.loai === "lon";
+        const tienPhaiNop = isLon ? giaTienNguoiLonHienTai : giaTienTreEmHienTai;
+        const daChi = tv.chi || 0;
+        const daThu = tv.daThu || 0;
+        const soDu = (daChi + daThu) - tienPhaiNop;
+        
+        let statusHtml = "";
+        if (soDu > 0) {
+          statusHtml = `<div style="font-size: 16px; font-weight: 800; color: #059669;">+${soDu.toLocaleString('vi-VN')} VNĐ</div>
+                        <div style="font-size: 12px; color: #059669; font-weight: 700;">(Nhận lại)</div>`;
+        } else if (soDu < 0) {
+          statusHtml = `<div style="font-size: 16px; font-weight: 800; color: #dc2626;">${soDu.toLocaleString('vi-VN')} VNĐ</div>
+                        <div style="font-size: 12px; color: #dc2626; font-weight: 700;">(Còn thiếu)</div>`;
+        } else {
+          statusHtml = `<div style="font-size: 16px; font-weight: 800; color: #64748b;">0 VNĐ</div>
+                        <div style="font-size: 12px; color: #64748b; font-weight: 600;">(Đã đủ)</div>`;
+        }
+
+        const subInfo = daThu > 0 ? `<div style="font-size: 11px; color: #1d4ed8; font-weight: 600; margin-top: 2px;">Đã thu trước: ${daThu.toLocaleString('vi-VN')} đ</div>` : "";
+
+        membersHtml += `
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px dashed #cbd5e1; background: #fafafa; border-radius: 8px;">
+            <div style="text-align: left; flex: 1; padding-right: 8px;">
+              <div style="font-weight: 800; font-size: 16px; color: #0f172a; line-height: 1.3;">${i + 1}. ${escapeHTML(tv.ten)}</div>
+              ${subInfo}
+            </div>
+            <div style="text-align: right; min-width: 110px;">
+              ${statusHtml}
+            </div>
+          </div>
+        `;
+      });
+
+      invContainer.innerHTML = `
+        <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px dashed #cbd5e1; padding-bottom: 16px;">
+          <h2 style="font-size: 22px; font-weight: 900; color: #0f172a; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase;">
+            TỔNG KẾT CHIA TIỀN CHUYẾN ĐI
+          </h2>
+          <div style="font-size: 13px; color: #64748b; font-weight: 600;">Quản Lý Thành Viên &amp; Chi Tiêu</div>
+        </div>
+
+        <div style="margin-bottom: 20px; background: #f8fafc; padding: 16px 18px; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <span style="font-size: 14px; font-weight: 700; color: #475569; text-align: left;">TỔNG HÓA ĐƠN:</span>
+            <span style="font-size: 18px; font-weight: 900; color: #0f172a; text-align: right;">${tongTienHoaDon.toLocaleString('vi-VN')} VNĐ</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 13px; color: #64748b; text-align: left; font-weight: 600;">Đơn giá Người lớn (100%):</span>
+            <span style="font-size: 15px; font-weight: 800; color: #dc2626; text-align: right;">${giaTienNguoiLonHienTai.toLocaleString('vi-VN')} VNĐ</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 13px; color: #64748b; text-align: left; font-weight: 600;">Đơn giá Trẻ em (50%):</span>
+            <span style="font-size: 15px; font-weight: 800; color: #dc2626; text-align: right;">${giaTienTreEmHienTai.toLocaleString('vi-VN')} VNĐ</span>
+          </div>
+        </div>
+
+        <div style="text-align: center; font-weight: 900; font-size: 15px; color: #1e293b; margin: 20px 0 14px 0; text-transform: uppercase; letter-spacing: 0.5px;">
+          BẢNG CHI TIẾT THÀNH VIÊN
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px;">
+          ${membersHtml}
+        </div>
+
+        <div style="text-align: center; margin-top: 24px; padding-top: 14px; border-top: 2px dashed #cbd5e1; font-size: 14px; font-weight: 800; color: #059669;">
+          ♥️ THANK YOU &amp; SEE YOU AGAIN ♥️
+        </div>
+      `;
+
+      try {
+        const canvas = await html2canvas(invContainer, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff"
+        });
+
+        const imageUri = canvas.toDataURL("image/png");
+        const link = document.createElement("a");
+        link.download = `HoaDon_ChiaTien_${new Date().toISOString().slice(0, 10)}.png`;
+        link.href = imageUri;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+      } catch (err) {
+        console.error("Lỗi khi xuất ảnh:", err);
+        thongBao("Có lỗi xảy ra khi tạo ảnh hóa đơn. Vui lòng thử lại!");
+      }
+    }
+  </script>
+
+</body>
+</html>
