@@ -879,7 +879,7 @@
     <button class="nav-item" onclick="switchTab('calc', this)">CAMPUCHIA</button>
   </nav>
 
-  <!-- POP-UP 1: POP-UP XÁC NHẬN (CÓ Ô NHẬP PASS KHI XÓA TẤT CẢ) -->
+  <!-- POP-UP 1: POP-UP XÁC NHẬN (LUÔN YÊU CẦU NHẬP PASS 0000 KHI XÓA) -->
   <div class="confirm-overlay" id="customConfirmModal">
     <div class="confirm-modal" id="modalBoxContent">
       <h3 id="confirmTitle" style="color: var(--danger);">Xóa dữ liệu?</h3>
@@ -945,7 +945,7 @@
     let debounceTimer;
     
     let hanhDongXoaHienTai = null;
-    let yeuCauNhapPass = false;
+    let yeuCauNhapPass = true;
     const MAT_KHAU_MAC_DINH = "0000";
 
     // --- XỬ LÝ NGÀY THÁNG NĂM THEO LỊCH HIỆN TẠI ---
@@ -1002,8 +1002,8 @@
       document.getElementById("customAlertModal").classList.remove("show");
     }
 
-    // --- POP-UP XÁC NHẬN CUSTOM ---
-    function hienHopThoaiXacNhan(tieuDe, noiDung, hanhDongXacNhan, canPass = false) {
+    // --- POP-UP XÁC NHẬN CUSTOM (MẶC ĐỊNH BẮT BUỘC NHẬP PASS 0000 KHI XÓA) ---
+    function hienHopThoaiXacNhan(tieuDe, noiDung, hanhDongXacNhan, canPass = true) {
       document.getElementById("confirmTitle").innerText = tieuDe;
       document.getElementById("confirmMessage").innerText = noiDung;
       
@@ -1011,11 +1011,11 @@
       const passInput = document.getElementById("confirmPassInput");
       const passError = document.getElementById("confirmPassError");
       
-      yeuCauNhapPass = canPass;
+      yeuCauNhapPass = Boolean(canPass);
       passInput.value = "";
       passError.style.display = "none";
       
-      if (canPass) {
+      if (yeuCauNhapPass) {
         passGroup.style.display = "block";
         setTimeout(() => passInput.focus(), 150);
       } else {
@@ -1032,7 +1032,7 @@
       document.getElementById("confirmPassError").style.display = "none";
       document.getElementById("modalBoxContent").classList.remove("shake");
       hanhDongXoaHienTai = null;
-      yeuCauNhapPass = false;
+      yeuCauNhapPass = true;
     }
 
     document.getElementById("btnConfirmAccept").onclick = function() {
@@ -1222,11 +1222,11 @@
       return coThayDoi;
     }
 
-    // --- HÀNH ĐỘNG XÓA TẤT CẢ DỮ LIỆU (CÓ PASS) ---
+    // --- HÀNH ĐỘNG XÓA TẤT CẢ DỮ LIỆU (YÊU CẦU PASS 0000) ---
     function xoaTatCaDuLieu() {
       hienHopThoaiXacNhan(
         "XÓA TẤT CẢ DỮ LIỆU?",
-        "Toàn bộ thông tin thành viên, phòng ở và chi tiêu sẽ bị xóa sạch!",
+        "Nhập mật khẩu (0000) để xóa toàn bộ thành viên, phòng ở và chi tiêu.",
         function() {
           danhSachThanhVien = [];
           danhSachPhong = [];
@@ -1426,13 +1426,13 @@
       
       hienHopThoaiXacNhan(
         "Xóa thành viên?", 
-        `Xóa "${escapeHTML(tenXoa.toUpperCase())}" khỏi danh sách?`, 
+        `Nhập pass (0000) để xóa "${escapeHTML(tenXoa.toUpperCase())}" khỏi danh sách:`, 
         function() {
           danhSachThanhVien.splice(index, 1);
           huySuaThanhVien();
           dayDuLieuLenCloud(); 
         },
-        false
+        true
       );
     }
 
@@ -1542,13 +1542,13 @@
 
       hienHopThoaiXacNhan(
         "Xóa phòng?",
-        `Hủy thông tin ở của "${escapeHTML(tenPhong.toUpperCase())}"?`,
+        `Nhập pass (0000) để hủy thông tin ở của "${escapeHTML(tenPhong.toUpperCase())}":`,
         function() {
           danhSachPhong.splice(index, 1);
           huySuaPhong();
           dayDuLieuLenCloud();
         },
-        false
+        true
       );
     }
 
@@ -1694,7 +1694,7 @@
       const item = danhSachChiTieu[index];
       hienHopThoaiXacNhan(
         "Xóa khoản chi tiêu?",
-        `Xóa khoản "${escapeHTML(item.description)}" (${dinhDangSo(item.amount)} đ) ngày ${dinhDangNgayVN(item.date)} của ${escapeHTML(item.member)}?`,
+        `Nhập pass (0000) để xóa khoản "${escapeHTML(item.description)}" (${dinhDangSo(item.amount)} đ) ngày ${dinhDangNgayVN(item.date)} của ${escapeHTML(item.member)}: `,
         function() {
           danhSachChiTieu.splice(index, 1);
           huySuaChiTieu();
@@ -1702,7 +1702,7 @@
           tongTienHoaDon = tongChi;
           dayDuLieuLenCloud();
         },
-        false
+        true
       );
     }
 
